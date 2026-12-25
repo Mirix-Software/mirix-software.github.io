@@ -1,0 +1,168 @@
+@font-face { font-family: Nunito; src: url(/fonts/nunito-cyrillic.woff2) format("woff2"); font-weight: 500 900; font-display: swap; unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116 }
+@font-face { font-family: Nunito; src: url(/fonts/nunito-latin.woff2) format("woff2"); font-weight: 500 900; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD }
+:root { --night: #1d1546; --purple: #6d2ca0; --teal: #00766c; --lime: #d3f95c; --quiet: #cdc5ee; --corner: clamp(30px, 3.4vw, 48px); --tree: clamp(150px, 14.6vw, 212px); color-scheme: dark }
+* { box-sizing: border-box }
+html { background: var(--night); -webkit-text-size-adjust: 100% }
+body { position: relative; margin: 0; min-height: 100vh; overflow-x: clip; color: #fff; font: 600 19px/1.5 Nunito, system-ui, sans-serif; -webkit-font-smoothing: antialiased }
+a { color: inherit; text-underline-offset: .2em; text-decoration-thickness: .08em }
+:focus-visible { outline: 3px solid var(--lime); outline-offset: 4px; border-radius: 8px }
+::selection { background: var(--lime); color: var(--night) }
+img { display: block; width: 100%; height: auto }
+h1, h2, p { margin: 0 }
+h1, h2 { font-weight: 900; line-height: 1.12; letter-spacing: -.012em; text-wrap: balance }
+.wrap { width: min(1328px, 100% - 2 * clamp(16px, 3.9vw, 56px)); margin-inline: auto }
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+
+header { position: relative; z-index: 6; display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; padding-top: 28px }
+.logo { flex: none; line-height: 0 }
+.logo svg { height: clamp(42px, 3.9vw, 54px); width: auto }
+nav { display: flex; flex-wrap: wrap; align-items: center; gap: 6px clamp(16px, 2.3vw, 34px); font-weight: 800; font-size: 18px }
+nav a { text-decoration: none }
+nav a:hover, footer a:hover { text-decoration: underline }
+header nav { padding-top: 5px }
+.snow-switch { display: none; width: 34px; height: 34px; margin: 0 -6px; padding: 6px; border: 0; background: none; color: inherit; cursor: pointer }
+.snow-switch svg { display: block; fill: currentColor; transition: rotate .5s, opacity .3s }
+.snow-switch:hover svg { rotate: 60deg }
+.snow-switch[aria-pressed=false] svg { opacity: .45 }
+.season .snow-switch { display: block }
+
+.tiles { position: relative; isolation: isolate; display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 56px }
+.tiles.single { grid-template-columns: 1fr }
+.winter .tiles { margin-top: calc(var(--tree) + 104px) }
+.slot { position: relative; min-width: 0 }
+.tile { height: 100%; border-radius: var(--corner); overflow: hidden; display: grid; grid-template-columns: minmax(0, 236px) minmax(0, 1fr); column-gap: clamp(24px, 3.6vw, 52px); align-items: start; padding: clamp(40px, 4vw, 58px) clamp(24px, 3.2vw, 46px) 0 }
+.together { background: var(--purple) }
+.cleaner { background: var(--teal) }
+.face { display: block; width: 100%; height: auto; overflow: visible; fill: #fff }
+.face .eyes { transform-box: fill-box; transform-origin: 50% 50%; animation: blink 7s infinite }
+.cleaner .face .eyes { animation-delay: -3.2s }
+.face .mouth { transform-box: fill-box; transform-origin: 50% 0; transition: transform .16s }
+.face.hurt .eyes { animation: none; transform: scaleY(.26) }
+.face.hurt .mouth { transform: translateY(5px) scale(.7, .8) }
+@keyframes blink { 0%, 95%, 100% { transform: none } 97.5% { transform: scaleY(.07) } }
+.about h2, .about h1 { font-size: clamp(27px, 2.55vw, 36px) }
+.about h2 a { text-decoration: none }
+.about p { margin: 10px 0 24px; font-weight: 700; font-size: clamp(18px, 1.42vw, 20px); line-height: 1.42; text-wrap: pretty }
+.button { display: inline-block; padding: 14px 27px; border-radius: 30px; background: #fff; color: var(--night); font-weight: 900; font-size: 18px; line-height: 1.4; text-decoration: none; transition: background .2s, scale .2s }
+.button:hover { background: var(--lime) }
+.button:active { scale: .97 }
+.button.second { background: rgba(255, 255, 255, .17); color: #fff }
+.button.second:hover { background: rgba(255, 255, 255, .28) }
+.buttons { display: flex; flex-wrap: wrap; gap: 12px }
+.picture, .single .shot { grid-column: 1 / -1; margin-top: clamp(30px, 4vw, 54px) }
+.shot { height: clamp(250px, 27vw, 390px); overflow: hidden; border-radius: 20px 20px 0 0; box-shadow: 0 10px 40px rgba(12, 4, 44, .34) }
+.shot img { height: 100%; object-fit: cover; object-position: 50% 0 }
+.festive, .winter .usual { display: none }
+.winter .festive { display: block }
+
+.single .tile { grid-template-columns: minmax(0, 250px) minmax(0, 1fr); column-gap: clamp(24px, 5.4vw, 76px); padding-inline: clamp(24px, 5vw, 72px) }
+.single .about h1 { font-size: clamp(34px, 4.2vw, 58px) }
+.single .about p { max-width: 620px; margin: 14px 0 28px; font-size: clamp(19px, 1.7vw, 24px) }
+.single .about .note { margin: 18px 0 0; font-size: 16.5px; color: rgba(255, 255, 255, .84) }
+.single .shot { height: auto }
+.single .shot img { height: auto }
+.single .cleaner .shot { width: min(100%, 1000px); margin-inline: auto }
+
+.parts { display: grid; gap: clamp(40px, 5vw, 72px) clamp(20px, 2.6vw, 36px); margin-top: clamp(56px, 7vw, 104px) }
+.together-parts { grid-template-columns: 1fr 1fr }
+.together-parts img { border-radius: var(--corner) }
+.parts .text { margin-top: 22px }
+.parts h2 { font-size: clamp(24px, 2.1vw, 30px) }
+.parts p { margin-top: 8px; max-width: 560px; color: var(--quiet); text-wrap: pretty }
+.cleaner-parts section { display: grid; grid-template-columns: 1.7fr 1fr; gap: clamp(24px, 4.4vw, 64px); align-items: center }
+.cleaner-parts section:nth-child(even) img { order: 2 }
+.cleaner-parts section:nth-child(even) { grid-template-columns: 1fr 1.7fr }
+.cleaner-parts .text { margin: 0 }
+
+main > .text { max-width: 860px; margin: clamp(64px, 7.6vw, 112px) auto 0 }
+main > .text > h2 { font-size: clamp(30px, 3vw, 42px); margin-bottom: 22px }
+main > .text > p { margin-top: 20px; color: var(--quiet) }
+ol { margin: 0; padding-left: 1.3em }
+li + li { margin-top: 12px }
+li::marker { color: var(--lime); font-weight: 900 }
+table { width: 100%; border-collapse: collapse; text-align: left; line-height: 1.42 }
+th, td { padding: 15px 0; vertical-align: top; border-top: 1px solid rgba(255, 255, 255, .16); font-weight: 600 }
+tbody th { width: 34%; padding-right: 24px; font-weight: 800 }
+thead th { border: 0; padding: 0 0 10px; font-size: 16px; color: var(--quiet) }
+details { border-top: 1px solid rgba(255, 255, 255, .16) }
+summary { position: relative; padding: 17px 44px 17px 0; font-weight: 800; cursor: pointer; list-style: none }
+summary::-webkit-details-marker { display: none }
+summary::before, summary::after { content: ""; position: absolute; right: 6px; top: 29px; width: 18px; height: 5px; border-radius: 3px; background: var(--lime); transition: rotate .25s }
+summary::after { rotate: 90deg }
+[open] > summary::before { rotate: 45deg }
+[open] > summary::after { rotate: 135deg }
+details p { padding: 0 44px 22px 0; color: var(--quiet) }
+code { font: 600 .86em/1.5 ui-monospace, Menlo, monospace; padding: .15em .45em; border-radius: 7px; background: rgba(255, 255, 255, .13); overflow-wrap: anywhere }
+.other { display: flex; align-items: center; gap: 28px; max-width: 860px; margin: clamp(64px, 7.6vw, 112px) auto 0; padding: 30px 36px; border-radius: var(--corner); text-decoration: none; line-height: 1.4 }
+.other .face { flex: none; width: 92px }
+.other b { display: block; font-size: 25px; font-weight: 900; line-height: 1.25 }
+
+footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 14px 32px; margin-top: clamp(64px, 7vw, 104px); padding: 0 0 44px; color: var(--quiet); font-size: 17px }
+footer nav { font-size: 17px; font-weight: 700 }
+.missing main { min-height: 100vh; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 24px; text-align: center }
+.missing .logo svg { height: 92px; margin-bottom: 26px }
+
+.garland { position: absolute; z-index: 5; left: 0; right: 0; top: calc(38px + clamp(42px, 3.9vw, 54px)); height: 1px; overflow-x: clip; overflow-y: visible; pointer-events: none }
+.garland > svg { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none }
+.garland path { fill: none; stroke: #0b0626; stroke-width: 3 }
+.lamp { position: absolute; width: 52px; height: 58px; margin: -6px 0 0 -26px; transform: rotate(var(--turn)); transform-origin: 50% 6px; cursor: pointer; pointer-events: auto }
+.lamp::before { content: ""; position: absolute; left: -20px; top: -13px; width: 92px; height: 92px; border-radius: 50%; background: radial-gradient(var(--color), transparent 68%); opacity: .5; transition: opacity .7s; pointer-events: none }
+.lamp svg { position: relative; display: block; overflow: visible }
+.lamp rect { fill: #0b0626 }
+.lamp path { fill: var(--color); stroke: none; transition: opacity .7s }
+.lamp.dim::before { opacity: .12 }
+.lamp.dim path { opacity: .62 }
+.lamp.off::before { opacity: 0 }
+.lamp.off path { opacity: .22 }
+.cap { position: absolute; z-index: 3; left: 0; top: 0; width: 100%; height: 1px; overflow: visible; pointer-events: none; filter: drop-shadow(0 2px 2px rgba(12, 7, 48, .4)) }
+.tree-place, .pile-place { position: absolute; width: 0; height: 0 }
+.tree-place { z-index: 2; right: clamp(24px, 8.6vw, 124px); top: 0 }
+.tree { position: absolute; right: 0; bottom: -1px; height: var(--tree); width: auto; overflow: visible; transform-origin: 50% 100%; clip-path: inset(-90px -90px 1px) }
+.shine { animation: shine 4.6s ease-in-out infinite }
+@keyframes shine { 50% { opacity: .45 } }
+.pile-place { z-index: 4; top: -28px; right: calc(50% + 12px + clamp(84px, 8vw, 112px)) }
+.single .pile-place { right: clamp(210px, 32vw, 470px) }
+.pile { position: absolute }
+.ball { position: absolute; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 36% 30%, #fff 25%, #b8cdec 85%); box-shadow: inset 0 0 0 1px rgba(169, 193, 232, .5); transition: scale .45s cubic-bezier(.3, 1.6, .5, 1) }
+.ball.gone { scale: 0; transition: none }
+.splashes { position: absolute; z-index: 8; inset: 0; overflow: clip; pointer-events: none }
+.splash { position: absolute }
+.splash svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible }
+.lump { filter: drop-shadow(0 5px 8px rgba(22, 15, 58, .36)) }
+.snow { position: fixed; z-index: 7; inset: 0; width: 100%; height: 100%; pointer-events: none }
+
+@media (max-width: 1080px) and (min-width: 761px) {
+  .tiles:not(.single) .tile { grid-template-columns: 1fr }
+  .tiles:not(.single) .face { width: 150px; margin-bottom: 24px }
+}
+@media (max-width: 760px) {
+  :root { --tree: 158px }
+  body { font-size: 18px }
+  header { padding-top: 20px; gap: 12px }
+  header nav { flex-wrap: nowrap; gap: 13px; font-size: 16px }
+  .snow-switch { width: 30px; height: 30px; padding: 5px }
+  header nav a[href*="github"] { display: none }
+  .tiles, .together-parts { grid-template-columns: minmax(0, 1fr) }
+  .tiles { margin-top: 40px }
+  .tile, .single .tile { grid-template-columns: minmax(0, 1fr); padding-top: 42px }
+  .face { width: 128px; margin-bottom: 22px }
+  .shot { height: auto; border-radius: 14px 14px 0 0 }
+  .garland { top: 72px }
+  .winter .tiles:not(.single) { gap: 52px }
+  .pile-place, .single .pile-place { right: 71%; top: -24px; scale: .86 }
+  .cleaner-parts section, .cleaner-parts section:nth-child(even) { grid-template-columns: minmax(0, 1fr) }
+  .cleaner-parts section:nth-child(even) img { order: 0 }
+  tbody th { display: block; width: auto; padding-bottom: 2px }
+  tbody td { display: block; border: 0; padding-top: 0; color: var(--quiet) }
+  thead { display: none }
+  .other { gap: 20px; padding: 24px }
+  .other .face { width: 68px; margin: 0 }
+}
+@media (max-width: 370px) {
+  .logo svg { height: 34px }
+  header nav { gap: 8px; font-size: 14.5px; padding-top: 2px }
+}
+@media (prefers-reduced-motion: reduce) {
+  .face .eyes, .shine { animation: none }
+  * { transition-duration: .01ms !important }
+}
