@@ -236,6 +236,9 @@ function snow() {
   };
 
   const draw = (now) => {
+    if (!lessMotion.matches) frame = requestAnimationFrame(draw);
+    // Sixty frames a second are enough for snow, whatever the display can do
+    if (now - last < 13 && !lessMotion.matches) return;
     const seconds = Math.min((now - last) / 1000, 0.05) || 0, scrolled = scrollY - lastScroll;
     last = now;
     lastScroll = scrollY;
@@ -263,7 +266,6 @@ function snow() {
     }
     wind.speedX *= 0.86;
     wind.speedY *= 0.86;
-    if (!lessMotion.matches) frame = requestAnimationFrame(draw);
   };
 
   const blow = (event) => Object.assign(wind, {
