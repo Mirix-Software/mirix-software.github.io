@@ -56,4 +56,4 @@ jobs:
             exit 0
           fi
           jq -Rn --arg key "$(cat static/indexnow.txt)" '{host: "mirix.tv", $key, keyLocation: "https://mirix.tv/indexnow.txt", urlList: [inputs]}' changed.txt > changed.json
-          curl -sS --fail-with-body --max-time 30 -H 'content-type: application/json; charset=utf-8' --data @changed.json https://api.indexnow.org/indexnow
+          curl -sS --fail-with-body --max-time 30 -H 'content-type: application/json; charset=utf-8' --data @changed.json -w 'IndexNow answered %{http_code}\n' https://api.indexnow.org/indexnow
