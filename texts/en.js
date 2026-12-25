@@ -13,7 +13,7 @@ export default {
     title: 'Mirix - watch together and clean your Mac',
     description: 'Mirix Together plays a movie for all of your friends at once. Mirix Cleaner removes caches and leftovers of apps from your Mac. Both are free and open source.',
     heading: 'Mirix. A watch party extension and a Mac cleaner',
-    together: { line: 'Pause, seek and the next episode work for everyone at once.', button: 'Install', picture: 'The panel of Mirix Together over a video, three people are in the room' },
+    together: { line: 'Pause, seek and switch episodes for everyone.', button: 'Install', picture: 'The panel of Mirix Together over a video, three people are in the room' },
     cleaner: { line: 'Finds and removes caches and leftovers of apps.', button: 'Download', picture: 'The window of Mirix Cleaner' }
   },
 
