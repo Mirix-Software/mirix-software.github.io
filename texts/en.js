@@ -91,7 +91,7 @@ export default {
       ['Can it delete something important?', 'It deletes only what you have checked. Caches can go to the Trash instead of being erased, there is a switch in the settings of the app. An open browser is quit only after a question.'],
       ['Does it work on my Mac?', 'You need Apple Silicon, that is M1 or newer, and macOS 14 or newer. It does not run on Intel Macs.'],
       ['How does it update?', 'It checks new releases on GitHub by itself and offers an update with one button.'],
-      ['Does it send data about me?', 'No. It goes online for updates on GitHub and for your public IP address, which it shows on the status screen.'],
+      ['Does it send data about me?', 'No. It goes online for updates on GitHub, for your public IP address, which it shows on the status screen, and for the speed test when you start it.'],
       ['How is it different from paid cleaners?', 'There is no paid version and no subscription, all of the code is open. It knows the folders of thirteen AI agents and shows their sessions by name.']
     ]
   },
