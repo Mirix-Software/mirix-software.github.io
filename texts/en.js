@@ -89,6 +89,8 @@ export default {
       ['macOS does not let me open the app. What do I do?', 'The app is signed with our own certificate and not with a paid one from Apple, so macOS is careful. Drag it to Applications, open Terminal and run <code>xattr -cr "/Applications/Mirix Cleaner.app"</code>. You need it once.'],
       ['Why does it need Full Disk Access?', 'Without it macOS hides the Trash and some of the caches. You turn it on in System Settings once, updates keep it.'],
       ['Can it delete something important?', 'It deletes only what you have checked. Caches can go to the Trash instead of being erased, there is a switch in the settings of the app. An open browser is quit only after a question.'],
+      ['How do I delete old sessions of Claude Code, Codex and Cursor?', 'Open Clean and click the moon. It lists sessions older than 7, 14, 30, 60 or 90 days with their names and sizes. Check the ones you do not need and remove them.'],
+      ['Can I delete node_modules and DerivedData?', 'Yes, <code>npm install</code> and the next build in Xcode bring them back. The app lists such a folder only when the project can rebuild it.'],
       ['Does it work on my Mac?', 'You need Apple Silicon, that is M1 or newer, and macOS 14 or newer. It does not run on Intel Macs.'],
       ['How does it update?', 'It checks new releases on GitHub by itself and offers an update with one button.'],
       ['Does it send data about me?', 'No. It goes online for updates on GitHub, for your public IP address, which it shows on the status screen, and for the speed test when you start it.'],
