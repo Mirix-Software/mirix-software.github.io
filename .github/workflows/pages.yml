@@ -1,0 +1,59 @@
+name: Site
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    # The download button leads to the file of the latest Mirix Cleaner
+    - cron: '23 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: site
+
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # The dates in the sitemap come from the history
+          persist-credentials: false
+
+      - name: Build
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GOOGLE: ${{ vars.GOOGLE_SITE_VERIFICATION }}
+          BING: ${{ vars.BING_SITE_VERIFICATION }}
+          YANDEX: ${{ vars.YANDEX_VERIFICATION }}
+        run: |
+          curl -fsS --max-time 20 https://mirix.tv/sitemap.xml -o before.xml || : > before.xml
+          node build.js
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+      - id: deployment
+        uses: actions/deploy-pages@v5
+
+      # Bing, Yandex and others ask to hear of changed pages only. The key is public, it proves that we can write to the site
+      - name: Tell search engines what has changed
+        continue-on-error: true
+        run: |
+          comm -13 <(sort before.xml) <(sort dist/sitemap.xml) | sed -n 's|.*<loc>\(.*\)</loc>.*|\1|p' > changed.txt
+          if [ ! -s changed.txt ]; then
+            echo "No page has changed."
+            exit 0
+          fi
+          jq -Rn --arg key "$(cat static/indexnow.txt)" '{host: "mirix.tv", $key, keyLocation: "https://mirix.tv/indexnow.txt", urlList: [inputs]}' changed.txt > changed.json
+          curl -sS --fail-with-body --max-time 30 -H 'content-type: application/json; charset=utf-8' --data @changed.json https://api.indexnow.org/indexnow
