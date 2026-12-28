@@ -114,7 +114,7 @@ footer nav { font-size: 17px; font-weight: 700 }
 .lamp.dim path { opacity: .62 }
 .lamp.off::before { opacity: 0 }
 .lamp.off path { opacity: .22 }
-.cap { position: absolute; z-index: 3; left: 0; top: 0; width: 100%; height: 1px; overflow: visible; pointer-events: none; filter: drop-shadow(0 2px 2px rgba(12, 7, 48, .4)) }
+.cap { position: absolute; z-index: 3; left: 0; width: 100%; pointer-events: none; filter: drop-shadow(0 2px 2px rgba(12, 7, 48, .4)) }
 .tree-place, .pile-place { position: absolute; width: 0; height: 0 }
 .tree-place { z-index: 2; right: clamp(24px, 8.6vw, 124px); top: 0 }
 .tree { position: absolute; right: 0; bottom: -1px; height: var(--tree); width: auto; overflow: visible; transform-origin: 50% 100%; clip-path: inset(-90px -90px 1px) }

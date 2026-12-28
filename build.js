@@ -200,7 +200,7 @@ function sitemap() {
 
 rmSync('dist', { recursive: true, force: true });
 cpSync('static', 'dist', { recursive: true });
-for (const file of ['site.js', 'winter.js', 'shapes.js']) cpSync(`src/${file}`, `dist/${file}`);
+for (const file of ['site.js', 'winter.js', 'snow.js', 'shapes.js']) cpSync(`src/${file}`, `dist/${file}`);
 const contents = { home, together, cleaner };
 for (const text of LANGUAGES) {
   for (const page of Object.keys(PAGES)) {

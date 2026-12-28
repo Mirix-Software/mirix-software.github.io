@@ -13,6 +13,7 @@ node build.js   # makes dist/, needs nothing but Node.js 20 or newer
 | `src/style.css` | the look, it goes right into the pages |
 | `src/shapes.js` | faces, lamps and snow caps of the Mirix marks |
 | `src/winter.js` | the New Year look from December 15 to January 14: snow, a garland and snowballs that fly where you click |
+| `src/snow.js` | the snow of [Phencord](https://phencord.com): it falls, lies on the tiles, is swept by the mouse and grows again |
 | `static/` | pictures, icons and the Nunito font under its [open license](static/fonts/OFL.txt) |
 
 A push to `main` publishes the site. It is also rebuilt every morning, so the download button leads to the latest release of Mirix Cleaner.
