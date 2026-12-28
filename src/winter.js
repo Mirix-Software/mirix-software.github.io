@@ -1,10 +1,14 @@
-// The New Year look, December 15 to January 14: snow, a garland of eyes, a tree, and snowballs that fly where you click.
-import { COLORS, EYES, MOUTH, random, snowCap, wire } from './shapes.js';
+// The New Year look, December 15 to January 14: snow that falls, lies and is swept by the mouse, a garland of eyes, a tree,
+// and snowballs that fly where you click.
+import { COLORS, EYES, MOUTH, edgeAt, random, snowCap, wire } from './shapes.js';
+import { KINDS, Look, LyingSnow, PICTURE_SCALE, flakeAt, pictureOf, snowfall } from './snow.js';
 
 const LAMPS = [['back', COLORS.amber], ['spark', COLORS.lime], ['x', COLORS.pink], ['i', '#fff'], ['play', COLORS.lilac]];
 const FLIGHT_MS = 460, MELT_AFTER_MS = 1700, MELT_MS = 900, NEW_BALL_MS = 2600;
 /** More of them at once would hide the page */
 const MOST_SPLASHES = 6;
+/** So high above the tile is the middle of the lowest snowballs, as in the styles */
+const PILE_ABOVE_TILE = 28;
 
 const lessMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const between = (from, to) => from + Math.random() * (to - from);
@@ -17,8 +21,7 @@ function element(html) {
 
 /** Puts on the New Year look and returns the function that takes it off. */
 export function dress() {
-  const parts = [garland(), ...caps(), tree(), pile(), snow()].filter(Boolean);
-  const balls = parts.find((part) => part.take);
+  const balls = pile(), parts = [garland(), tree(), balls, snow(balls)].filter(Boolean);
   const layer = document.body.appendChild(element('<div class="splashes" aria-hidden="true"></div>'));
 
   const click = (event) => {
@@ -95,18 +98,7 @@ function garland() {
   };
 }
 
-// ---------- Snow on the tiles, the tree and the snowballs on it ----------
-
-function caps() {
-  return [...document.querySelectorAll('.slot')].map((slot, index) => {
-    const root = slot.appendChild(element('<svg class="cap" aria-hidden="true"><path fill="url(#cap)"/><defs><linearGradient id="cap" x2="0" y2="1"><stop offset=".2" stop-color="#fff"/><stop offset="1" stop-color="#c9dbf6"/></linearGradient></defs></svg>'));
-    const unwatch = onResize(slot, () => {
-      const corner = parseFloat(getComputedStyle(slot.firstElementChild).borderTopLeftRadius);
-      root.firstElementChild.setAttribute('d', snowCap(slot.clientWidth, { height: 25, droop: 14, corner, inset: corner * 0.29, seed: [91, 135, 57][index % 3], step: 41 }));
-    });
-    return { remove: () => (unwatch(), root.remove()) };
-  });
-}
+// ---------- The tree and the snowballs ----------
 
 /** The tree has the face of the studio: the letters I and X and the grin. The spark is its star. */
 function tree() {
@@ -137,10 +129,19 @@ function pile() {
   const place = document.querySelector('[data-pile]');
   if (!place) return null;
   // The upper ones go first
+  const sizes = [[0, -68, 19], [-19, -34, 19], [20, -34, 19.5], [-38, 0, 20], [38, 1, 21], [0, 1, 19]];
   const root = place.appendChild(element(`<div class="pile" aria-hidden="true">${
-    [[0, -68, 19], [-19, -34, 19], [20, -34, 19.5], [-38, 0, 20], [38, 1, 21], [0, 1, 19]]
-      .map(([x, y, radius]) => `<i class="ball" style="left:${x - radius}px;top:${y - radius}px;width:${radius * 2}px"></i>`).join('')}</div>`));
+    sizes.map(([x, y, radius]) => `<i class="ball" style="left:${x - radius}px;top:${y - radius}px;width:${radius * 2}px"></i>`).join('')}</div>`));
   return {
+    place,
+    /** The balls lie on the snow, without it they go down to the tile. `depthAt` tells how deep it is so far from the middle of the pile. */
+    settle(depthAt) {
+      sizes.forEach(([x, y, radius], index) => {
+        // An upper ball stands on all balls below, so it goes down with the snow under all of them
+        const wide = radius - y * 0.55, depth = [-0.8, -0.4, 0, 0.4, 0.8].reduce((sum, side) => sum + depthAt(x + side * wide) / 5, 0);
+        root.children[index].style.translate = `0 ${(Math.min(PILE_ABOVE_TILE - y - radius, 7.5) * (1 - depth)).toFixed(2)}px`;
+      });
+    },
     /** Takes a ball away and returns where it was. */
     take() {
       const ball = [...root.children].find((candidate) => !candidate.classList.contains('gone'));
@@ -212,107 +213,178 @@ function splash(layer, x, y) {
   }
 }
 
-// ---------- Falling snow ----------
+// ---------- Snow ----------
 
-/** White dots and flakes made of the letters I and X. They fall in front of the page and melt before texts and pictures. */
-function snow() {
-  const canvas = document.body.appendChild(element('<canvas class="snow" aria-hidden="true"></canvas>'));
-  const context = canvas.getContext('2d'), sprites = [drawSprite(false), drawSprite(true)];
-  let flakes = [], shelters = [], frame = 0, last = 0, lastScroll = scrollY;
-  const wind = { x: 0, y: 0, speedX: 0, speedY: 0 };
+/** A display faster than this gets every second or third picture, the snow looks the same */
+const SHORTEST_FRAME_MS = 9.5;
+/** Lying snow is drawn again when its fastest place has won or lost so much depth, a fifth of a point */
+const UNSEEN = 1 / 200;
+
+/** Flakes in front of the page, they melt before texts and pictures. And snow on the tiles: the mouse or a finger sweeps it away, and it grows again. */
+function snow(balls) {
+  const canvas = document.body.appendChild(element('<canvas class="snow" aria-hidden="true"></canvas>')), context = canvas.getContext('2d');
+  const drifts = [...document.querySelectorAll('.slot')].map((slot, index) => drift(slot, index, balls));
+  const pictures = KINDS.map((kind) => {
+    const pixels = pictureOf(kind), picture = Object.assign(document.createElement('canvas'), { width: pixels.width, height: pixels.height });
+    picture.getContext('2d').putImageData(pixels, 0, 0);
+    return picture;
+  });
+  let flakes = [], field = '', shelters = [], sharpness = 1, frame = 0, last = 0, time = 0;
 
   const measure = () => {
-    const [width, height, sharpness] = [innerWidth, innerHeight, Math.min(devicePixelRatio, 2)];
-    canvas.width = width * sharpness;
-    canvas.height = height * sharpness;
-    context.setTransform(sharpness, 0, 0, sharpness, 0, 0);
-    shelters = [...document.querySelectorAll('.about, .shot, .logo, nav, .text, .page-hero, footer')].map((target) => {
+    sharpness = Math.min(devicePixelRatio, 2);
+    const [width, height] = [innerWidth, innerHeight].map((side) => Math.round(side * sharpness));
+    // Even the same size would clear the canvas
+    if (canvas.width !== width || canvas.height !== height) Object.assign(canvas, { width, height });
+    shelters = [...document.querySelectorAll('.about, .shot, .logo, nav, .text, .parts img, .other, footer')].map((target) => {
       const { left, top, right, bottom } = target.getBoundingClientRect();
       return [left - 6, top + scrollY - 6, right + 6, bottom + scrollY + 6];
     });
-    const count = Math.min(130, Math.round((width * height) / 11_000));
-    flakes = Array.from({ length: count }, (_, index) => flakes[index] ?? newFlake(width, height));
-    if (lessMotion.matches) draw(0);
+    // It snows on the whole screen, and the window shows a part of that. So no flake jumps when the window changes its size
+    const density = matchMedia('(pointer: coarse), (max-width: 640px)').matches ? 0.55 : 1;
+    const size = [Math.max(innerWidth, screen.width), Math.max(innerHeight, screen.height), density];
+    if (field === String(size)) return;
+    field = String(size);
+    flakes = snowfall(...size).map((flake) => ({ ...flake, shown: 0 }));
+  };
+
+  const drawFlakes = (seconds) => {
+    const scale = sharpness / PICTURE_SCALE;
+    for (const flake of flakes) {
+      const { x, y, sin, cos } = flakeAt(flake, time), picture = pictures[flake.kind], half = picture.width / 2;
+      if (x < -half || y < -half || x > innerWidth + half || y > innerHeight + half) continue;
+      const isHidden = shelters.some(([left, top, right, bottom]) => x > left && x < right && y + scrollY > top && y + scrollY < bottom);
+      flake.shown += ((isHidden ? 0 : 1) - flake.shown) * Math.min(1, seconds * 9);
+      if (flake.shown < 0.02) continue;
+      context.globalAlpha = flake.shown;
+      context.setTransform(cos * scale, sin * scale, -sin * scale, cos * scale, x * sharpness, y * sharpness);
+      context.drawImage(picture, -half, -half);
+    }
   };
 
   const draw = (now) => {
-    if (!lessMotion.matches) frame = requestAnimationFrame(draw);
-    // Sixty frames a second are enough for snow, whatever the display can do
-    if (now - last < 13 && !lessMotion.matches) return;
-    const seconds = Math.min((now - last) / 1000, 0.05) || 0, scrolled = scrollY - lastScroll;
+    frame = requestAnimationFrame(draw);
+    if (now - last < SHORTEST_FRAME_MS) return;
+    const seconds = Math.min((now - last) / 1000, 0.1);
     last = now;
-    lastScroll = scrollY;
-    const [width, height] = [innerWidth, innerHeight];
-    context.clearRect(0, 0, width, height);
-    for (const flake of flakes) {
-      // The hand of the person stirs the snow around the pointer
-      const near = Math.max(0, 1 - Math.hypot(flake.x - wind.x, flake.y - wind.y) / 150);
-      flake.speedX += (Math.sin(now / 1000 / flake.swing + flake.phase) * 9 * flake.depth - flake.speedX) * Math.min(1, seconds * 1.6) + wind.speedX * near * 0.09;
-      flake.speedY += (14 + 34 * flake.depth - flake.speedY) * Math.min(1, seconds * 1.6) + wind.speedY * near * 0.09;
-      flake.x = wrap(flake.x + flake.speedX * seconds, width);
-      flake.y = wrap(flake.y + flake.speedY * seconds - scrolled * (0.35 + 0.5 * flake.depth), height);
-      flake.turn += flake.spin * seconds;
-      const isHidden = shelters.some(([left, top, right, bottom]) => flake.x > left && flake.x < right && flake.y + scrollY > top && flake.y + scrollY < bottom);
-      flake.shown += ((isHidden ? 0 : 1) - flake.shown) * (seconds ? Math.min(1, seconds * 9) : 1);
-      if (flake.shown < 0.02) continue;
-      context.globalAlpha = flake.shown * flake.alpha;
-      if (flake.isStar) {
-        context.save();
-        context.translate(flake.x, flake.y);
-        context.rotate(flake.turn);
-        context.drawImage(sprites[1], -flake.size / 2, -flake.size / 2, flake.size, flake.size);
-        context.restore();
-      } else context.drawImage(sprites[0], flake.x - flake.size / 2, flake.y - flake.size / 2, flake.size, flake.size);
-    }
-    wind.speedX *= 0.86;
-    wind.speedY *= 0.86;
+    time += seconds;
+    context.setTransform(1, 0, 0, 1, 0, 0);
+    context.clearRect(0, 0, canvas.width, canvas.height);
+    drawFlakes(seconds);
+    context.setTransform(sharpness, 0, 0, sharpness, 0, 0);
+    for (const lying of drifts) lying.live(now, seconds, context);
   };
 
-  const blow = (event) => Object.assign(wind, {
-    x: event.clientX, y: event.clientY,
-    speedX: Math.max(-60, Math.min(60, wind.speedX + event.movementX)), speedY: Math.max(-60, Math.min(60, wind.speedY + event.movementY))
-  });
+  /** With less motion nothing falls, and the lying snow is full and still. */
+  const start = () => {
+    cancelAnimationFrame(frame);
+    canvas.hidden = lessMotion.matches;
+    if (lessMotion.matches) for (const lying of drifts) lying.fill();
+    else frame = requestAnimationFrame(draw);
+  };
+
+  // Where the mouse and every finger were
+  const trail = new Map();
+  const sweep = (id, { clientX, clientY }, now) => {
+    const from = trail.get(id);
+    trail.set(id, { x: clientX, y: clientY, now });
+    if (from && !lessMotion.matches) for (const lying of drifts) lying.sweep(from, trail.get(id));
+  };
+  const fingers = (act) => (event) => [...event.changedTouches].forEach((touch) => act(touch.identifier, touch, event.timeStamp));
+  const lift = fingers((id) => trail.delete(id)), forgetMouse = () => trail.delete('mouse');
+  const listeners = [
+    [window, 'pointermove', (event) => {
+      if (event.pointerType === 'touch') return;
+      const moves = event.getCoalescedEvents?.() ?? [];
+      for (const move of moves.length ? moves : [event]) sweep('mouse', move, move.timeStamp);
+    }],
+    [window, 'pointerout', (event) => event.relatedTarget || forgetMouse()], [window, 'blur', forgetMouse],
+    [window, 'touchstart', fingers(sweep)], [window, 'touchmove', fingers(sweep)], [window, 'touchend', lift], [window, 'touchcancel', lift],
+    [window, 'resize', () => [measure, ...drifts.map(({ measure }) => measure)].forEach((again) => again())], [lessMotion, 'change', start]
+  ];
+  for (const [target, name, act] of listeners) target.addEventListener(name, act, { passive: true });
   const unwatch = onResize(document.body, measure);
-  addEventListener('resize', measure);
-  addEventListener('pointermove', blow, { passive: true });
-  frame = requestAnimationFrame(draw);
+  start();
   return {
     remove() {
       cancelAnimationFrame(frame);
       unwatch();
-      removeEventListener('resize', measure);
-      removeEventListener('pointermove', blow);
+      for (const [target, name, act] of listeners) target.removeEventListener(name, act);
+      for (const lying of drifts) lying.remove();
       canvas.remove();
     }
   };
 }
 
-function newFlake(width, height) {
-  const depth = Math.random(), isStar = Math.random() < 0.3;
-  return {
-    x: Math.random() * width, y: Math.random() * height, speedX: 0, speedY: 14 + 34 * depth, depth, isStar, shown: 0,
-    size: isStar ? 8 + depth * 13 : 2.4 + depth ** 2 * 6.4, alpha: 0.35 + 0.55 * depth,
-    swing: between(0.8, 1.7), phase: between(0, 7), turn: between(0, 7), spin: between(-0.5, 0.5)
+/** Snow on the upper edge of a tile. The snowballs lie on the snow of the first one. */
+function drift(slot, index, balls) {
+  const canvas = slot.appendChild(element('<canvas class="cap" aria-hidden="true"></canvas>')), context = canvas.getContext('2d');
+  const shade = Object.assign(document.createElement('canvas'), { width: 1, height: 128 }), paint = shade.getContext('2d');
+  const colors = paint.createLinearGradient(0, 0, 0, shade.height);
+  colors.addColorStop(0.2, '#fff');
+  colors.addColorStop(1, '#c9dbf6');
+  paint.fillStyle = colors;
+  paint.fillRect(0, 0, 1, shade.height);
+  const lying = new LyingSnow((index + 1) * 2654435761), seed = [91, 135, 57][index % 3];
+  let look, width = 0, sharpness = 0, grownAt = performance.now(), wait = 0;
+
+  const draw = () => {
+    look.draw(context, sharpness, shade, (x) => lying.depthAt(x, width));
+    wait = lying.isFull ? Infinity : UNSEEN / lying.pace;
+    if (index || !balls) return;
+    const middle = balls.place.getBoundingClientRect().left - slot.getBoundingClientRect().left;
+    balls.settle((x) => lying.depthAt(middle + x, width));
   };
-}
-
-/** Keeps a place between -12 and `limit` + 12, what leaves on one side comes back on the other. */
-function wrap(value, limit) {
-  const span = limit + 24;
-  return ((((value + 12) % span) + span) % span) - 12;
-}
-
-function drawSprite(isStar) {
-  const canvas = Object.assign(document.createElement('canvas'), { width: 48, height: 48 }), context = canvas.getContext('2d');
-  context.fillStyle = '#fff';
-  context.translate(24, 24);
-  context.beginPath();
-  if (isStar) {
-    for (let ray = 0; ray < 3; ray++) {
-      context.roundRect(-4.2, -23, 8.4, 46, 4.2);
-      context.rotate(Math.PI / 3);
+  const measure = () => {
+    const size = [slot.getBoundingClientRect().width, Math.min(devicePixelRatio, 3)];
+    if (size[0] === width && size[1] === sharpness) return;
+    [width, sharpness] = size;
+    const corner = parseFloat(getComputedStyle(slot.firstElementChild).borderTopLeftRadius);
+    look = new Look(snowCap(width, { height: 25, droop: 14, corner, inset: corner * 0.29, seed, step: 41 }), width, (x) => edgeAt(x, width, corner), seed);
+    const height = look.bottom - look.top;
+    Object.assign(canvas, { width: Math.round(width * sharpness), height: Math.round(height * sharpness) });
+    Object.assign(canvas.style, { top: `${look.top}px`, height: `${height}px` });
+    draw();
+  };
+  const grow = (now) => {
+    const seconds = Math.max(now - grownAt, 0) / 1000;
+    grownAt += seconds * 1000;
+    if (lying.isFull) return;
+    lying.grow(seconds);
+    wait = lying.isFull ? 0 : wait - seconds;
+  };
+  const unwatch = onResize(slot, measure);
+  measure();
+  return {
+    measure,
+    fill() {
+      lying.fill();
+      draw();
+    },
+    /** One frame. The grains fall in front of the page, so they are drawn there. */
+    live(now, seconds, front) {
+      grow(now);
+      if (wait <= 0) draw();
+      if (!lying.grains.length) return;
+      lying.fall(seconds);
+      const { left, top } = slot.getBoundingClientRect();
+      front.fillStyle = '#fff';
+      for (const { x, y, radius, alpha } of lying.grains) {
+        front.globalAlpha = alpha;
+        front.beginPath();
+        front.arc(left + x, top + y, radius, 0, 7);
+        front.fill();
+      }
+    },
+    /** What fell since the last frame lies there before the mouse comes, so a new hole never jumps. */
+    sweep(from, to) {
+      grow(to.now);
+      const { left, top } = slot.getBoundingClientRect(), [start, end] = [from, to].map(({ x, y }) => [x - left, y - top]);
+      if (lying.sweep(start, end, (to.now - from.now) / 1000, width, (x) => look.shapeAt(x))) wait = 0;
+    },
+    remove() {
+      unwatch();
+      canvas.remove();
     }
-  } else context.arc(0, 0, 23, 0, 7);
-  context.fill();
-  return canvas;
+  };
 }

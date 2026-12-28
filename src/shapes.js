@@ -26,26 +26,29 @@ export function random(seed) {
   return () => ((state = (state * 16807) % 2147483647) - 1) / 2147483646;
 }
 
-/** A closed line that goes smoothly through the points. */
+/** Points of a closed line that goes smoothly through the given ones. */
 export function smooth(points, roundness = 0.92) {
-  const at = (index) => points[(index + points.length) % points.length], pull = roundness / 3;
-  const curves = points.map((from, index) => {
+  const at = (index) => points[(index + points.length) % points.length], pull = roundness / 3, parts = 24;
+  return points.flatMap((from, index) => {
     const [before, to, after] = [at(index - 1), at(index + 1), at(index + 2)];
-    return `C${[
-      from[0] + (to[0] - before[0]) * pull, from[1] + (to[1] - before[1]) * pull,
-      to[0] - (after[0] - from[0]) * pull, to[1] - (after[1] - from[1]) * pull, ...to
-    ].map(round).join(' ')}`;
+    return Array.from({ length: parts }, (_, part) => {
+      const t = part / parts, left = 1 - t;
+      return [0, 1].map((axis) => left ** 3 * from[axis] + 3 * left ** 2 * t * (from[axis] + (to[axis] - before[axis]) * pull)
+        + 3 * left * t ** 2 * (to[axis] - (after[axis] - from[axis]) * pull) + t ** 3 * to[axis]);
+    });
   });
-  return `M${points[0].map(round).join(' ')}${curves.join('')}Z`;
 }
 
-/** Snow on the upper edge of a box with round corners. The ends lie on the corners, the lower edge hangs down in drops. */
+/** How low the upper edge of a box with round corners is at `x`. */
+export function edgeAt(x, width, corner) {
+  const toEnd = Math.min(x, width - x);
+  return toEnd < corner ? corner - Math.sqrt(Math.max(0, corner ** 2 - (corner - toEnd) ** 2)) : 0;
+}
+
+/** The outline of snow on the upper edge of a box with round corners. The ends lie on the corners, the lower edge hangs down in drops. */
 export function snowCap(width, { height, droop, corner, inset, seed, step }) {
   const next = random(seed), length = width - 2 * inset;
-  const edge = (x) => {
-    const toEnd = Math.min(x, width - x);
-    return toEnd < corner ? corner - Math.sqrt(Math.max(0, corner ** 2 - (corner - toEnd) ** 2)) : 0;
-  };
+  const edge = (x) => edgeAt(x, width, corner);
   const humps = Math.max(6, Math.round(length / (step * 1.35))), drops = Math.max(6, Math.round(length / step));
   const top = [], bottom = [];
   for (let hump = 1; hump < humps; hump++) {
